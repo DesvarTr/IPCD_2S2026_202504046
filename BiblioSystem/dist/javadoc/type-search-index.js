@@ -1,0 +1,1 @@
+typeSearchIndex = [{"l":"All Classes and Interfaces","u":"allclasses-index.html","k":"18"},{"p":"bibliosystem","l":"BiblioSystem"},{"p":"bibliosystem","l":"interfaceFrame"},{"p":"bibliosystem","l":"repoUsuarios"},{"p":"bibliosystem","l":"signupFrame"}];updateSearchResults();

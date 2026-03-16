@@ -1,0 +1,5 @@
+01100001,admin,Ciencias y Sistemas,admin,0
+202504046,Gonzalo,Ciencias y Sistemas,lol,1
+Chipin Pedrin Pedrera Turcios,eltrujo,placeholderop,pepsi,2
+123123123,Tomas,Mecánica eléctrica,yosoycani,1
+Juan Peña Peña,J0hn,placeholderop,kilo,2
