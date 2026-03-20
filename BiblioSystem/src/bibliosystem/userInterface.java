@@ -3,6 +3,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.Arrays;
+import javax.swing.table.DefaultTableModel;
 
 /**
  *
@@ -10,7 +12,21 @@ import java.awt.event.ActionListener;
  */
 public class userInterface extends JFrame {
     
+    private static String[][] libros=
+            {{"1","9780771038501","Sapiens","Yuval Noaḥ Harari","Antropología","2011","5"},
+            {"2","9780061810886","1984","George Orwell","Ficción","1949","2"},
+            {"3","9788491041542","Los Miserables","Victor Hugo","Novela","1862","4"},
+            {"4","9780307887436","Ready Player One","Erenst Cline","Novela","2011","6"},
+            {"5","9788408253105","El Alquimista","Paulo Coelho","Novela","1988","1"},
+            {"*","*","*","*","*","*","*"},
+            {"*","*","*","*","*","*","*"},
+            {"*","*","*","*","*","*","*"},
+            {"*","*","*","*","*","*","*"},
+            {"*","*","*","*","*","*","*"}
+            };
+    
     public userInterface (String nombreUsuario, int rank, repoCuentas repositorio) {
+        
         switch (rank){
             case 1:
                 setTitle("BIBLIOTECA");
@@ -23,7 +39,7 @@ public class userInterface extends JFrame {
                 break;   
         }
         
-        setSize(500, 500);
+        setSize(700, 900);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
@@ -37,28 +53,309 @@ public class userInterface extends JFrame {
 
         // Codigo pestaña 1 siempre activa para todos
         JPanel page1 = new JPanel();
-        page1.add(new JLabel("This is Tab 1"));
         tabPanel.addTab("Prestamos", page1);
         
         // Codigo pestaña 2 que solo es para admins y opps
         if (rank != 1){
+            
+            JTable j;
             JPanel page2 = new JPanel();
-            page2.add(new JLabel("This is Tab 2"));
             tabPanel.addTab("Gestión de usuarios", page2);
+            
         }
         
         // Codigo pestaña 3 que es solo para admins y opps
+        // GESTION DE LIBROS
         if (rank != 1){
-            JPanel page3 = new JPanel();
-            page3.add(new JLabel("This is Tab 3"));
+
+            JPanel page3 = new JPanel(new BorderLayout(5, 5));
             tabPanel.addTab("Gestión de libros", page3);
+
+            // Listado siempre
+            JPanel sectionListado = new JPanel(new BorderLayout(5, 5));
+            sectionListado.setBorder(BorderFactory.createTitledBorder("Listado de libros"));
+
+            JPanel topPanel = new JPanel(new BorderLayout(5, 5));
+            String[] columns = {"ID","ISBN","Titulo","Autor","Genero","Año de publicación","Disponibles"};
+            DefaultTableModel model = new DefaultTableModel(columns, 0);
+            JTable table = new JTable(model);
+            JScrollPane scrollPane = new JScrollPane(table);
+
+            update_table(libros, model);
+
+            sectionListado.add(topPanel, BorderLayout.NORTH);
+            sectionListado.add(scrollPane, BorderLayout.CENTER);
+
+            // Cartas por funcion
+            JPanel buttonBar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+            JButton btnBusqueda  = new JButton("Busqueda de libro");
+            JButton btnRegistro  = new JButton("Registro de libro");
+            JButton btnModificar = new JButton("Modificación de libro");
+            JButton btnEliminar  = new JButton("Eliminación de libro");
+            buttonBar.add(btnBusqueda);
+            buttonBar.add(btnRegistro);
+            buttonBar.add(btnModificar);
+            buttonBar.add(btnEliminar);
+
+            JPanel cardContainer = new JPanel(new CardLayout());
+            
+            // BUSQUEDA
+            JPanel cardBusqueda = new JPanel(new BorderLayout(5, 5));
+            String[] opciones = {"ISBN", "Titulo", "Autor"};
+            JComboBox<String> campoOpcionBusqueda = new JComboBox<>(opciones);
+            JTextField espaciobuscar = new JTextField();
+            JButton botonBuscar = new JButton("Buscar");
+            cardBusqueda.add(campoOpcionBusqueda, BorderLayout.NORTH);
+            cardBusqueda.add(espaciobuscar, BorderLayout.CENTER);
+            cardBusqueda.add(botonBuscar, BorderLayout.EAST);
+
+            // REGISTRO
+            JPanel cardRegistro = new JPanel(new GridLayout(7, 2, 5, 5));
+            cardRegistro.setBorder(BorderFactory.createTitledBorder("Registro de libro"));
+            JTextField ISBN_libro = new JTextField();
+            JTextField nombre_libro  = new JTextField();
+            JTextField autor_libro = new JTextField();
+            JTextField genero_libro = new JTextField();
+            JTextField ano_libro = new JTextField();
+            JTextField disponibles_libro = new JTextField();
+            JButton btnCrear  = new JButton("Creación de libro");
+            
+            cardRegistro.add(new JLabel(" ISBN:"));
+            cardRegistro.add(ISBN_libro);
+            cardRegistro.add(new JLabel(" Nombre del libro:"));
+            cardRegistro.add(nombre_libro);
+            cardRegistro.add(new JLabel(" Autor del libro:"));
+            cardRegistro.add(autor_libro);
+            cardRegistro.add(new JLabel(" Genero del libro:"));
+            cardRegistro.add(genero_libro);
+            cardRegistro.add(new JLabel(" Año de publicación:"));
+            cardRegistro.add(ano_libro);
+            cardRegistro.add(new JLabel(" Cantidad disponible:"));
+            cardRegistro.add(disponibles_libro);
+            cardRegistro.add(btnCrear);
+            
+            btnCrear.addActionListener(new ActionListener() {
+                public void actionPerformed(ActionEvent e) {
+                    
+                    
+                    String ISBN = ISBN_libro.getText();
+                    String nombre = nombre_libro.getText();
+                    String autor = autor_libro.getText();
+                    String genero = genero_libro.getText();
+                    String ano = ano_libro.getText();
+                    String disponibles = disponibles_libro.getText();
+                    String[] new_libro = {get_correlativo(libros),
+                    ISBN,nombre,autor,genero,ano,disponibles};
+                    
+                    if (ISBN.isEmpty() || nombre.isEmpty()|| autor.isEmpty()|| genero.isEmpty()
+                            || ano.isEmpty()|| disponibles.isEmpty()) {
+                        JOptionPane.showMessageDialog(null, "Complete todos los campos");
+                    } else if ((!((ISBN.length()==13)||(ISBN.length()==10)))) {
+                        JOptionPane.showMessageDialog(null, "El ISBN debe ser un numero de 10 o 13 digitos");
+                    } else if (!((is_digit(ISBN) && is_digit(ano)&& is_digit(disponibles))) ) {
+                        JOptionPane.showMessageDialog(null, "Verifique que: ISBN, Año y Disponibles, sean números.");
+                    }else{
+                        new_libro(libros, new_libro);
+                        //model.addRow(libros[Integer.parseInt(new_libro[0])-1]);
+                        update_table(libros, model);
+                        ISBN_libro.setText("");
+                        nombre_libro.setText("");
+                        autor_libro.setText("");
+                        genero_libro.setText("");
+                        ano_libro.setText("");
+                        disponibles_libro.setText("");
+                    }
+                    
+                }
+            });
+
+
+            // MODIFICACION
+            JPanel cardModificar = new JPanel(new GridLayout(4, 2, 5, 5));
+            cardModificar.setBorder(BorderFactory.createTitledBorder("Modificación de libro"));
+            JTextField old_libro = new JTextField();
+            String[] opciones_2 = {"ISBN","Titulo","Autor","Genero","Año de publicación",};
+            JComboBox<String> opcion_modify = new JComboBox<>(opciones_2);
+            JTextField nueva = new JTextField();
+            JButton btnCambiar = new JButton("Modificar");
+            
+            cardModificar.add(new JLabel(" ID del libro a modificar: "));
+            cardModificar.add(old_libro);
+            cardModificar.add(new JLabel(" ¿Que campo desea editar?"));
+            cardModificar.add(opcion_modify);
+            cardModificar.add(new JLabel(" Ingrese el dato nuevo: "));
+            cardModificar.add(nueva);
+            cardModificar.add(btnCambiar);
+               
+            btnCambiar.addActionListener(new ActionListener() {
+                public void actionPerformed(ActionEvent e) {
+                    
+                    
+                    String old_libro_info = old_libro.getText();
+                    String opcion_modify_info = (String) opcion_modify.getSelectedItem();
+                    String nueva_info = nueva.getText();
+                    
+                    if (old_libro_info.isEmpty() || opcion_modify_info.isEmpty() || nueva_info.isEmpty()) {
+                        JOptionPane.showMessageDialog(null, "Complete todos los campos");
+                    } else if (!(is_digit(old_libro_info))) {
+                        JOptionPane.showMessageDialog(null, "El ID ingresado no es valido");
+                    } else{
+                        
+                        edit_libro(libros, nueva_info , Integer.parseInt(old_libro_info)-1, opcion_modify_info);
+                        
+                        update_table(libros, model);
+                        nueva.setText("");
+                    }
+                    
+                }
+            });
+            
+            // ELIMINACIÓN
+            JPanel cardEliminar = new JPanel(new GridLayout(1, 2, 5, 5));
+            cardEliminar.setBorder(BorderFactory.createTitledBorder("Eliminación de libro"));
+
+            JTextField n_elimination = new JTextField();
+            JButton btndelete = new JButton("Eliminar");
+            
+            cardEliminar.add(new JLabel(" ID del libro a eliminar: "));
+            cardEliminar.add(n_elimination);
+            cardEliminar.add(btndelete);
+               
+            btndelete.addActionListener(new ActionListener() {
+                public void actionPerformed(ActionEvent e) {
+                    
+                    
+                    String n_elimination_info = n_elimination.getText();
+                    
+                    if (n_elimination_info.isEmpty()) {
+                        JOptionPane.showMessageDialog(null, "Complete todos los campos");
+                    } else if (!(is_digit(n_elimination_info))) {
+                        JOptionPane.showMessageDialog(null, "El ID ingresado no es valido");
+                    } else{
+                        
+                        del_libro(libros, Integer.parseInt(n_elimination_info)-1);
+                        
+                        update_table(libros, model);
+                        n_elimination.setText("");
+                    }
+                    
+                }
+            });
+            
+            //Botones de modo
+            cardContainer.add(cardBusqueda,  "busqueda");
+            cardContainer.add(cardRegistro,  "registro");
+            cardContainer.add(cardModificar, "modificar");
+            cardContainer.add(cardEliminar,  "eliminar");
+
+            // CAMBIAR CONFORME AL BOTON
+            CardLayout cl = (CardLayout) cardContainer.getLayout();
+            btnBusqueda.addActionListener(e  -> {cl.show(cardContainer, "busqueda");
+                    update_table(libros, model);});
+            btnRegistro.addActionListener(e  -> {cl.show(cardContainer, "registro");
+                    update_table(libros, model);});
+            btnModificar.addActionListener(e -> {cl.show(cardContainer, "modificar");
+                    update_table(libros, model);});
+            btnEliminar.addActionListener(e  -> {cl.show(cardContainer, "eliminar");
+                    update_table(libros, model);});
+
+            // INTERACCIONES BARRA DE BUSQUEDA
+            botonBuscar.addActionListener(new ActionListener() {
+                public void actionPerformed(ActionEvent e) {
+                    model.setRowCount(0);
+                    String info_buscada = espaciobuscar.getText().toLowerCase();
+                    String opcion_busqueda = (String) campoOpcionBusqueda.getSelectedItem();
+                    if (info_buscada.equals("")){
+                        for (Object[] row : libros) {
+                            if (!(row[0].equals("*"))){
+                                model.addRow(row);
+                            }
+                        }
+                    } else {
+                        switch (opcion_busqueda) {
+                            case "ISBN"   -> { model.addRow(exact_search(libros, info_buscada, 1)); }
+                            case "Titulo" -> { for (Object[] row : partial_search(libros, info_buscada, 2)) model.addRow(row); }
+                            case "Autor"  -> { for (Object[] row : partial_search(libros, info_buscada, 3)) model.addRow(row); }
+                        }
+                    }
+                }
+            });
+
+            // PANEL SUPERIOR BOTONES Y CARTAS
+            JPanel bottomPanel = new JPanel(new BorderLayout());
+            bottomPanel.add(buttonBar,     BorderLayout.NORTH);
+            bottomPanel.add(cardContainer, BorderLayout.CENTER);
+
+            // PARTIR PANTALLA
+            JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, bottomPanel, sectionListado);
+            splitPane.setResizeWeight(0.0);
+            splitPane.setDividerLocation(100);
+
+            page3.add(splitPane, BorderLayout.CENTER);
         }
         
         // Codigo pestaña 4 unicamente para admins
         if (rank==0){
-            JPanel page4 = new JPanel();
+            JPanel page4 = new JPanel(new BorderLayout(5,5));
             tabPanel.addTab("Registro operadores", page4);
-            adder(page4, 2, repositorio);
+            
+            // Listado siempre
+            JPanel sectionListado = new JPanel(new BorderLayout(5, 5));
+            sectionListado.setBorder(BorderFactory.createTitledBorder("Listado de operadores"));
+
+            JPanel topOpPanel = new JPanel(new BorderLayout(5, 5));
+            String[] columns = {"Nombre completo","Nickname"};
+            DefaultTableModel modelop = new DefaultTableModel(columns, 0);
+            JTable table = new JTable(modelop);
+            JScrollPane scrollPane = new JScrollPane(table);
+            
+            update_table(repositorio.getSomeRank(2), modelop);
+
+            sectionListado.add(topOpPanel, BorderLayout.NORTH);
+            sectionListado.add(scrollPane, BorderLayout.CENTER);
+            
+            // Cartas por funcion
+            JPanel buttonBarOp = new JPanel(new FlowLayout(FlowLayout.LEFT));
+            JButton btnRegOp  = new JButton("Registro de operador");
+            JButton btnDelOp  = new JButton("Eliminar operador");
+            buttonBarOp.add(btnRegOp);
+            buttonBarOp.add(btnDelOp);
+
+            JPanel opCardContainer = new JPanel(new CardLayout());
+            
+            // REGISTRO
+            JPanel cardRegOp = new JPanel(new BorderLayout(5, 5));
+            cardRegOp.setBorder(BorderFactory.createTitledBorder("Registro de operador"));
+            addop(cardRegOp, 2, repositorio, modelop);
+            
+            // ELIMINACION
+            JPanel cardDelOp = new JPanel(new BorderLayout(5, 5));
+            cardDelOp.setBorder(BorderFactory.createTitledBorder("Eliminacion de operador"));
+            del_acc(cardDelOp,repositorio,modelop);
+            
+            //Botones de modo
+            opCardContainer.add(cardRegOp,  "registro");
+            opCardContainer.add(cardDelOp,  "eliminacion");
+
+            // CAMBIAR CONFORME AL BOTON
+            CardLayout cl = (CardLayout) opCardContainer.getLayout();
+            btnRegOp.addActionListener(e  -> {cl.show(opCardContainer, "registro");
+                    update_table(repositorio.getSomeRank(2), modelop);});
+            btnDelOp.addActionListener(e  -> {cl.show(opCardContainer, "eliminacion");
+                    update_table(repositorio.getSomeRank(2), modelop);});
+            
+            // PANEL SUPERIOR BOTONES Y CARTAS
+            JPanel bottomOpPanel = new JPanel(new BorderLayout());
+            bottomOpPanel.add(buttonBarOp,     BorderLayout.NORTH);
+            bottomOpPanel.add(opCardContainer, BorderLayout.CENTER);
+
+            // PARTIR PANTALLA
+            JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, bottomOpPanel, sectionListado);
+            splitPane.setResizeWeight(0.0);
+            splitPane.setDividerLocation(100);
+
+            page4.add(splitPane, BorderLayout.CENTER);
+            
         }
         
         // Añadir el panel de pesañas
@@ -75,7 +372,7 @@ public class userInterface extends JFrame {
         });
     }
     
-    private void adder(JPanel pagina, int desired_rank, repoCuentas repositorio){
+    private void addop(JPanel pagina, int desired_rank, repoCuentas repositorio, DefaultTableModel modelop){
 
         JTextField fullName;
         JTextField campoUsuario;
@@ -87,7 +384,7 @@ public class userInterface extends JFrame {
         fullName = new JTextField();
         pagina.add(fullName);
 
-        pagina.add(new JLabel(" Nuevo Usuario:"));
+        pagina.add(new JLabel(" Nuevo Operador:"));
         campoUsuario = new JTextField();
         pagina.add(campoUsuario);
 
@@ -108,6 +405,7 @@ public class userInterface extends JFrame {
                     int verifier = repositorio.registrarUsuario(fullname,user,"placeholderop",pass,desired_rank);
                     if (verifier == 1) {
                         JOptionPane.showMessageDialog(null, "¡Registro exitoso!");
+                        update_table(repositorio.getSomeRank(2), modelop);
                         fullName.setText("");
                         campoUsuario.setText("");
                         campoContrasena.setText("");
@@ -120,5 +418,238 @@ public class userInterface extends JFrame {
             }
         });
         
+    }
+    
+    private void del_acc(JPanel card, repoCuentas repositorio, DefaultTableModel modelo){
+        
+        JTextField userName;
+        
+        card.setLayout(new GridLayout(3, 1, 5, 5));
+        
+        card.add(new JLabel(" Ingrese nickname del operador a eliminar:"));
+        userName = new JTextField();
+        card.add(userName);
+        
+        JButton botonEliminar = new JButton("Eliminar cuenta");
+        
+        card.add(botonEliminar);
+        botonEliminar.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                String nick= userName.getText();
+                int found_index=exact_index_search(repositorio.loadAllUsers(),nick,1);
+                
+                if (nick.isEmpty()) {
+                    JOptionPane.showMessageDialog(null, "No deje campos vacíos");
+                    
+                } else if (found_index==-1) {
+                    JOptionPane.showMessageDialog(null, "No se encontro el operador");
+                    userName.setText("");
+                    
+                }else {
+                    int choice = JOptionPane.showConfirmDialog(null, "¿Está seguro de editar el libro?",
+                    "Confirmacion", JOptionPane.YES_NO_OPTION);
+                    if (choice == JOptionPane.YES_OPTION) {
+                        repositorio.eliminarCuenta(found_index);
+                        JOptionPane.showMessageDialog(null, "Operador eliminado.");
+                    } else if (choice == JOptionPane.NO_OPTION) {
+                        JOptionPane.showMessageDialog(null, "No hubo cambios.");
+                    }
+                    userName.setText("");
+                    update_table(repositorio.getSomeRank(2), modelo);
+                    }
+                }
+        });
+        
+    }
+    
+    private String[][] partial_search(String[][] datos, String busqueda, int i_array){
+    
+        int count = 0;
+        for (String[] element : datos){
+        
+            if (element[i_array].toLowerCase().contains(busqueda)){
+                count++;
+            }
+            
+        }
+        
+        String[][] results = new String[count][];
+        int index=0;
+        for (String[] element : datos){
+        
+            if (element[i_array].toLowerCase().contains(busqueda)){
+                results[index]=element;
+                index++;
+            }
+            
+        }
+        
+        return results;
+        
+    }
+    
+    private String[] exact_search(String[][] datos, String busqueda, int i_array){
+    
+        
+        String[] result = new String[7];
+        int index=0;
+        for (String[] element : datos){
+        
+            if (element[i_array].equals(busqueda)){
+                result=element;
+                index++;
+            }
+            
+        }
+        
+        return result;
+        
+    }
+    
+    private int exact_index_search(String[][] datos, String busqueda, int i_array){
+    
+        
+        int index=0;
+        for (String[] element : datos){
+        
+            if (element[i_array].equals(busqueda)){
+                return index;
+            }
+            index++;
+        }
+        
+        return -1;
+        
+    }
+    
+    private String get_correlativo(String[][] books){
+        int new_i=-1;
+        for (int x=0;x<books.length;x++){
+            //Registro vacio disponible
+            if (books[x][0].equals("*")){
+                new_i=x;
+                break;
+            }
+        }
+        return Integer.toString(new_i+1);
+    }
+    
+    private void new_libro(String[][] books, String[] newdata){
+    
+        int new_i=-1;
+        for (int x=0;x<books.length;x++){
+            //Registro vacio disponible
+            if (books[x][0].equals("*")){
+                new_i=x;
+                break;
+            }
+        }
+        
+        if (new_i == -1){
+            JOptionPane.showMessageDialog(null, "El arreglo de libros esta lleno");
+        } else {
+            JOptionPane.showMessageDialog(null, "Libro creado exitosamente");
+            books[new_i]=newdata;
+        }
+    }
+    
+    private void del_libro(String[][] books, int selected){
+        
+        if ((selected<(Integer.parseInt(get_correlativo(books)))-1) && (selected>=0)){
+            if (!(libros[selected][0].equals("*"))){
+                int choice = JOptionPane.showConfirmDialog(null, "¿Está seguro de borrar el libro?",
+                "Confirmacion", JOptionPane.YES_NO_OPTION);
+                if (choice == JOptionPane.YES_OPTION) {
+                    JOptionPane.showMessageDialog(null, "Libro borrado.");
+                    //Para borrar unicamente hacemos "*" donde va su indice autogenerado
+                    books[selected][0]="*";
+
+                } else if (choice == JOptionPane.NO_OPTION) {
+                    JOptionPane.showMessageDialog(null, "No hubo cambios.");
+                } else {
+                    JOptionPane.showMessageDialog(null, "Ingrese un codigo de libro valido");
+                }
+            }
+        } else {
+            JOptionPane.showMessageDialog(null, "Ingrese un codigo de libro valido");
+        }
+        
+    }
+    
+    private void edit_libro(String[][] books, String newdata , int selected, String field){
+        
+        int index = determine_index(field);  
+        boolean valid = true;
+        switch (index) {
+            
+            case 1   -> { 
+                if ((!((newdata.length()==13)||(newdata.length()==10)))) {
+                    JOptionPane.showMessageDialog(null, "El ISBN debe ser un numero de 10 o 13 digitos");
+                    valid=false;
+                } else if (!(is_digit(newdata)) ) {
+                    JOptionPane.showMessageDialog(null, "Verifique que el ISBN sea un numero unicamente.");
+                    valid=false;
+                }
+            }
+            case 5 -> { 
+                if (!(is_digit(newdata))) {
+                    JOptionPane.showMessageDialog(null, "El año de publicación debe ser un numero");
+                    valid=false;
+                }
+            }
+        }
+        
+        if (!((selected<(books.length-1)) && (selected>=0))){
+            JOptionPane.showMessageDialog(null, "Ingrese un codigo de libro valido");
+            valid=false;
+        } else if (books[selected][0].equals("*")){
+            valid=false;
+            JOptionPane.showMessageDialog(null, "Ingrese un codigo de libro valido");        
+        }
+        
+        if (valid){
+            int choice = JOptionPane.showConfirmDialog(null, "¿Está seguro de editar el libro?",
+            "Confirmacion", JOptionPane.YES_NO_OPTION);
+            if (choice == JOptionPane.YES_OPTION) {
+                JOptionPane.showMessageDialog(null, "Libro editado.");
+                books[selected][index]=newdata;
+
+            } else if (choice == JOptionPane.NO_OPTION) {
+                JOptionPane.showMessageDialog(null, "No hubo cambios.");
+            }
+        }
+        
+    }
+    
+    private boolean is_digit(String arg){
+        try{
+            Long.parseLong(arg);
+            return true;
+        }catch(NumberFormatException e){
+            System.out.println("El argumento no es un numero");
+            return false;
+        }
+    }
+   
+    private int determine_index(String campo){
+        
+        switch (campo){
+            case "ISBN" -> {return 1;}
+            case "Titulo" -> {return 2;}
+            case "Autor" -> {return 3;}
+            case "Genero" -> {return 4;}
+            case "Año de publicación" -> {return 5;}
+        }
+        return -1;
+        
+    }
+    
+    private void update_table(String[][] matrix, DefaultTableModel modelo){
+        modelo.setRowCount(0);
+        for (Object[] row : matrix) {
+                if (!(row[0].equals("*"))){
+                    modelo.addRow(row);
+                }
+        }
     }
 }

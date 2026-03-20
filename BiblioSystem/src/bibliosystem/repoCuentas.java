@@ -62,6 +62,32 @@ public class repoCuentas {
         return matrizUsuarios;
     }
 
+    public String[][] getSomeRank(int rank){
+    
+        String[][] todos = loadAllUsers();
+    
+        // Contar usuarios
+        int count = 0;
+        for (String[] user : todos) {
+            if (user[4].equals(Integer.toString(rank))){
+                count++;
+            }
+        }
+
+        // devolver el array de solo usuarios
+        String[][] certain_rank = new String[count][];
+        int index = 0;
+        for (String[] user : todos) {
+            if (user[4].equals(Integer.toString(rank))) {
+                certain_rank[index] = user;
+                index++;
+            }
+        }
+
+        return certain_rank;
+        
+    }
+    
     private int contarLineas() {
         int lineas = 0;
         try {
@@ -97,17 +123,18 @@ public class repoCuentas {
     }
     
     //Busqueda exacta de cuenta
-    public String[] buscarCuenta(int criterio, String busqueda){
+    public int buscarCuenta(int criterio, String busqueda){
     
-        String[][] usuarios = loadAllUsers();
+        String[][] cuentas = loadAllUsers();
+        int index = 0;
         
-        for (int i = 0; i < usuarios.length; i++) {
-            if (usuarios[i][criterio] != null && usuarios[i][criterio].equals(busqueda)) {
-                return usuarios[i];
+        for (String[] cuenta : cuentas){
+            if(cuenta[criterio].equals(busqueda)){
+                return index;
             }
+            index++;
         }
-        
-        return new String[]{"NOTFOUND"};
+        return -1;
         
     }
     
@@ -164,31 +191,56 @@ public class repoCuentas {
     
     }
     
-    public int editarUsuario(String carnet, String usuario, String carrera, String contrasena , int rank) {
-        
-        //0 es que el usuario no existe
-        //1 es que el usuario se editó
-        //-1 es que algún dato contiene comas, que es inválido
-        
-        if (!usuarioExiste(usuario) || !carnetExiste(carnet)) {
-            return 0;
-        }
-        
-        if (usuario.contains(",") || carnet.contains(",") || carrera.contains(",") || contrasena.contains(",")){
-            return -1;
-        }
-        
-        int esRegistrado = 0;
+    public void eliminarCuenta(int del_row){
+    
         PrintWriter escritor = null;
-        
+        String [][] fullmat = loadAllUsers();
         try {
-            escritor = new PrintWriter(new FileWriter(fileName, true));
-            escritor.println(carnet + "," + usuario + "," + carrera + "," + contrasena + "," + rank);
-            esRegistrado = 1;
+            int index = 0;
+            String thisline;
+            escritor = new PrintWriter(new FileWriter("cuentas.txt", false));
+            for (String[] row : fullmat){
+                if (index == del_row){
+                    index++; //Saltar este registro
+                    continue;
+                }
+                thisline = String.join(",", row);
+                
+                escritor.println(thisline);
+                index++;
+            }
             
         } catch (IOException e) {
             System.out.println("Error al escribir en el archivo: " + e.getMessage());
-            esRegistrado = 0;
+            
+        } finally {
+            if (escritor != null) {
+                escritor.close();
+            }
+        }
+        
+    }
+    
+    public void editarCuenta(String new_data, int edit_row, int edit_column) {
+        
+        PrintWriter escritor = null;
+        String [][] fullmat = loadAllUsers();
+        try {
+            int index = 0;
+            String thisline;
+            escritor = new PrintWriter(new FileWriter("cuentas.txt", false));
+            for (String[] row : fullmat){
+                if (index == edit_row){
+                    row[edit_column] = new_data;
+                }
+                thisline = String.join(",", row);
+                
+                escritor.println(thisline);
+                index++;
+            }
+            
+        } catch (IOException e) {
+            System.out.println("Error al escribir en el archivo: " + e.getMessage());
             
         } finally {
             if (escritor != null) {
@@ -196,7 +248,6 @@ public class repoCuentas {
             }
         }
 
-        return esRegistrado;
     }
     
     public int registrarUsuario(String carnet, String usuario, String carrera, String contrasena , int rank) {
@@ -238,5 +289,14 @@ public class repoCuentas {
 
         return esRegistrado;
     }
+    
+    
+    /*
+    01100001,admin,Ciencias y Sistemas,admin,0
+    Jose Armando Trujillo Cueva,eltrujo,placeholderop,pepsi,2
+    202602222,Ariela,Química,123geometrydash,1
+    Alan Vicente Gonzalez del Cid,alangz,placeholderop,speed,2
+    Arantza Robredo Salazar,ara:p,placeholderop,hole,2
+    */
     
 }
