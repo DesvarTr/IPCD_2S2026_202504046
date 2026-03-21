@@ -4,3 +4,4 @@ Jose Armando Trujillo Cueva,eltrujo,placeholderop,pepsi,2
 Alan Vicente Gonzalez del Cid,alangz,placeholderop,speed,2
 Arantza Robredo Salazar,ara:p,placeholderop,hole,2
 202501616,Joseorz,Civil,123,1202606666,Dracula,Mecánica,123,1
+202507777,Charlie,Ambiental,goofy,1

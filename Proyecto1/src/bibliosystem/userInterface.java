@@ -1,10 +1,12 @@
 package bibliosystem;
+import java.io.*;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import javax.swing.table.DefaultTableModel;
 import java.time.*;
+import java.time.format.*;
 
 /**
  *
@@ -75,10 +77,56 @@ public class userInterface extends JFrame {
         } else {
             prestamo(cardGen,nombreUsuario,libros,rank,repositorioP,repositorio);
         }
+        
+        // DEVOLUCION
+        JPanel cardDev = new JPanel(new BorderLayout(5, 5));
+        cardGen.setBorder(BorderFactory.createTitledBorder("Devolución de prestamo"));
+        
+        // ACTIVOS
+        JPanel cardActivos = new JPanel(new BorderLayout(5, 5));
+        cardActivos.setBorder(BorderFactory.createTitledBorder("Prestamos activos"));
 
+        String[] colsActivos = {"Carnet", "Codigo libro", "Fecha prestamo", "Fecha devolucion", "Estado"};
+        DefaultTableModel modelActivos = new DefaultTableModel(colsActivos, 0);
+        JTable tableActivos = new JTable(modelActivos);
+        JScrollPane scrollActivos = new JScrollPane(tableActivos);
+
+        JButton btnRefreshActivos = new JButton("Actualizar");
+        btnRefreshActivos.addActionListener(e -> {
+            //update_table(repositorioP.getPrestamosActivos(), modelActivos);
+        });
+
+        JPanel topActivos = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        topActivos.add(btnRefreshActivos);
+
+        cardActivos.add(topActivos,     BorderLayout.NORTH);
+        cardActivos.add(scrollActivos,  BorderLayout.CENTER);
+
+        // HISTORIAL
+        JPanel cardHistorial = new JPanel(new BorderLayout(5, 5));
+        cardHistorial.setBorder(BorderFactory.createTitledBorder("Historial de prestamos"));
+
+        String[] colsHistorial = {"Carnet", "Codigo libro", "Fecha prestamo", "Fecha devolucion", "Estado"};
+        DefaultTableModel modelHistorial = new DefaultTableModel(colsHistorial, 0);
+        JTable tableHistorial = new JTable(modelHistorial);
+        JScrollPane scrollHistorial = new JScrollPane(tableHistorial);
+
+        JButton btnRefreshHistorial = new JButton("Actualizar");
+        btnRefreshHistorial.addActionListener(e -> {
+            //update_table(repositorioP.getHistorialPrestamos(), modelHistorial);
+        });
+
+        JPanel topHistorial = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        topHistorial.add(btnRefreshHistorial);
+
+        cardHistorial.add(topHistorial,    BorderLayout.NORTH);
+        cardHistorial.add(scrollHistorial, BorderLayout.CENTER);
+        
         //Botones de modo
-        prestamosCardContainer.add(cardGen,  "registro");
-        //prestamosCardContainer.add(cardDelOp,  "eliminacion");
+        prestamosCardContainer.add(cardGen,      "registro");
+        prestamosCardContainer.add(cardDev,      "devolver");
+        prestamosCardContainer.add(cardActivos,  "activos");
+        prestamosCardContainer.add(cardHistorial,"historial");
 
         // CAMBIAR CONFORME AL BOTON
         CardLayout cl = (CardLayout) prestamosCardContainer.getLayout();
@@ -399,12 +447,47 @@ public class userInterface extends JFrame {
         
         // Codigo pestaña 2 que solo es para admins y opps
         // GRESTION DE USUARIOS (ESTUDIANTES)
-        if (rank != 1){
-            
-            JTable j;
-            JPanel page2 = new JPanel();
-            tabPanel.addTab("Gestión de usuarios", page2);
-            
+        if (rank != 1) {
+            JPanel pageReportes = new JPanel(new BorderLayout(5, 5));
+            tabPanel.addTab("Reportes", pageReportes);
+
+            JPanel buttonBarReportes = new JPanel(new FlowLayout(FlowLayout.LEFT));
+            JButton btnRptVencidos     = new JButton("Préstamos Vencidos");
+            JButton btnRptDisponibles  = new JButton("Libros Disponibles");
+            JButton btnRptMasPrestados = new JButton("Top 5 Más Prestados");
+            JButton btnRptEstudiantes  = new JButton("Estudiantes con Prestamos");
+            buttonBarReportes.add(btnRptVencidos);
+            buttonBarReportes.add(btnRptDisponibles);
+            buttonBarReportes.add(btnRptMasPrestados);
+            buttonBarReportes.add(btnRptEstudiantes);
+
+            JPanel reportesCardContainer = new JPanel(new CardLayout());
+
+            JPanel cardVencidos     = new JPanel(new BorderLayout(5, 5));
+            JPanel cardDisponibles  = new JPanel(new BorderLayout(5, 5));
+            JPanel cardMasPrestados = new JPanel(new BorderLayout(5, 5));
+            JPanel cardEstudiantes  = new JPanel(new BorderLayout(5, 5));
+
+            rptVencidos(cardVencidos, repositorioP);
+            rptDisponibles(cardDisponibles);
+            rptMasPrestados(cardMasPrestados, repositorioP);
+            rptEstudiantes(cardEstudiantes, repositorioP);
+
+            reportesCardContainer.add(cardVencidos,     "vencidos");
+            reportesCardContainer.add(cardDisponibles,  "disponibles");
+            reportesCardContainer.add(cardMasPrestados, "masprestados");
+            reportesCardContainer.add(cardEstudiantes,  "estudiantes");
+
+            CardLayout clRpt = (CardLayout) reportesCardContainer.getLayout();
+            btnRptVencidos.addActionListener(e     -> clRpt.show(reportesCardContainer, "vencidos"));
+            btnRptDisponibles.addActionListener(e  -> clRpt.show(reportesCardContainer, "disponibles"));
+            btnRptMasPrestados.addActionListener(e -> clRpt.show(reportesCardContainer, "masprestados"));
+            btnRptEstudiantes.addActionListener(e  -> clRpt.show(reportesCardContainer, "estudiantes"));
+
+            JPanel reportesPanel = new JPanel(new BorderLayout());
+            reportesPanel.add(buttonBarReportes,     BorderLayout.NORTH);
+            reportesPanel.add(reportesCardContainer, BorderLayout.CENTER);
+            pageReportes.add(reportesPanel);
         }
         
         // Añadir el panel de pesañas
@@ -831,4 +914,226 @@ public class userInterface extends JFrame {
         row.add(field,             BorderLayout.CENTER);
         return row;
     }
+
+    private void rptVencidos(JPanel card, repoPrestamos repositorioP) {
+        card.setBorder(BorderFactory.createTitledBorder("Reporte de Préstamos Vencidos"));
+        JEditorPane visor = new JEditorPane("text/html", "<html><body><p>Presione 'Generar' para ver el reporte.</p></body></html>");
+        visor.setEditable(false);
+        JButton btnGenerar = new JButton("Generar Reporte");
+
+        btnGenerar.addActionListener(e -> {
+            String[][] prestamos = repositorioP.loadAllPrestamos();
+            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+            LocalDate hoy = LocalDate.now();
+            StringBuilder rows = new StringBuilder();
+            int total = 0;
+
+            for (String[] row : prestamos) {
+                if (row[0].equals("*")) continue;
+                LocalDate devolucion = LocalDate.parse(row[4], fmt);
+                    if (devolucion.isBefore(hoy) && row[5].equals("1")) {
+                        total++;
+                        rows.append("<tr>")
+                            .append("<td>").append(row[1]).append("</td>")
+                            .append("<td>").append(row[2]).append("</td>")
+                            .append("<td>").append(row[3]).append("</td>")
+                            .append("<td style='color:red'>").append(row[4]).append("</td>")
+                            .append("</tr>");
+                    }
+            }
+
+            visor.setText(
+                "<html><body style='font-family:Arial;padding:10px'>" +
+                "<h2>Reporte de Préstamos Vencidos</h2>" +
+                "<p>Generado: " + hoy.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + "</p>" +
+                "<table border='1' cellpadding='5' cellspacing='0' width='100%'>" +
+                "<thead style='background:#c0392b;color:white'>" +
+                "<tr><th>Carnet</th><th>Código Libro</th><th>Fecha Préstamo</th><th>Fecha Devolución</th></tr>" +
+                "</thead><tbody>" + rows + "</tbody></table>" +
+                "<br><b>Total vencidos: " + total + "</b>" +
+                "</body></html>"
+            );
+        });
+
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        top.add(btnGenerar);
+        card.add(top, BorderLayout.NORTH);
+        card.add(new JScrollPane(visor), BorderLayout.CENTER);
+    }
+    
+    private void rptDisponibles(JPanel card) {
+        card.setBorder(BorderFactory.createTitledBorder("Reporte de Libros Disponibles"));
+        JEditorPane visor = new JEditorPane("text/html", "<html><body><p>Presione 'Generar' para ver el reporte.</p></body></html>");
+        visor.setEditable(false);
+        JButton btnGenerar = new JButton("Generar Reporte");
+
+        btnGenerar.addActionListener(e -> {
+            StringBuilder rows = new StringBuilder();
+            int total = 0;
+            int totalEjemplares = 0;
+
+            for (String[] row : libros) {
+                if (row[0].equals("*")) continue;
+                int disponibles = Integer.parseInt(row[6]);
+                if (disponibles > 0) {
+                    total++;
+                    totalEjemplares += disponibles;
+                    rows.append("<tr>")
+                        .append("<td>").append(row[0]).append("</td>")
+                        .append("<td>").append(row[1]).append("</td>")
+                        .append("<td>").append(row[2]).append("</td>")
+                        .append("<td>").append(row[3]).append("</td>")
+                        .append("<td>").append(row[4]).append("</td>")
+                        .append("<td style='color:green;font-weight:bold'>").append(row[6]).append("</td>")
+                        .append("</tr>");
+                }
+            }
+
+                visor.setText(
+                    "<html><body style='font-family:Arial;padding:10px'>" +
+                    "<h2>Reporte de Libros Disponibles</h2>" +
+                    "<p>Generado: " + LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + "</p>" +
+                    "<table border='1' cellpadding='5' cellspacing='0' width='100%'>" +
+                    "<thead style='background:#27ae60;color:white'>" +
+                    "<tr><th>ID</th><th>ISBN</th><th>Título</th><th>Autor</th><th>Género</th><th>Disponibles</th></tr>" +
+                    "</thead><tbody>" + rows + "</tbody></table>" +
+                    "<br><b>Total títulos disponibles: " + total + "</b><br>" +
+                    "<b>Total ejemplares disponibles: " + totalEjemplares + "</b>" +
+                    "</body></html>"
+                );
+            });
+
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        top.add(btnGenerar);
+        card.add(top, BorderLayout.NORTH);
+        card.add(new JScrollPane(visor), BorderLayout.CENTER);
+            
+    }
+    
+    private void rptMasPrestados(JPanel card, repoPrestamos repositorioP) {
+        card.setBorder(BorderFactory.createTitledBorder("Top 5 Libros Más Prestados"));
+        JEditorPane visor = new JEditorPane("text/html", "<html><body><p>Presione 'Generar' para ver el reporte.</p></body></html>");
+        visor.setEditable(false);
+        JButton btnGenerar = new JButton("Generar Reporte");
+
+        btnGenerar.addActionListener(e -> {
+            String[][] prestamos = repositorioP.loadAllPrestamos();
+            int[] conteo = new int[libros.length];
+
+            for (String[] row : prestamos) {
+                if (row[0].equals("*")) continue;
+                try {
+                    int codigo = Integer.parseInt(row[2]);
+                    if (codigo >= 0 && codigo < conteo.length) conteo[codigo]++;
+                } catch (NumberFormatException ex) { /* skip */ }
+            }
+
+            StringBuilder rows = new StringBuilder();
+            for (int puesto = 1; puesto <= 5; puesto++) {
+                int maxIdx = -1, maxVal = -1;
+                for (int j = 0; j < conteo.length; j++) {
+                    if (conteo[j] > maxVal) { maxVal = conteo[j]; maxIdx = j; }
+                }
+                if (maxIdx == -1 || maxVal == 0) break;
+                String titulo = (!libros[maxIdx][0].equals("*")) ? libros[maxIdx][2] : "Desconocido";
+                String autor  = (!libros[maxIdx][0].equals("*")) ? libros[maxIdx][3] : "-";
+                String medal  = puesto == 1 ? "🥇" : puesto == 2 ? "🥈" : puesto == 3 ? "🥉" : String.valueOf(puesto);
+                rows.append("<tr>")
+                    .append("<td align='center'>").append(medal).append("</td>")
+                    .append("<td>").append(titulo).append("</td>")
+                    .append("<td>").append(autor).append("</td>")
+                    .append("<td align='center'><b>").append(maxVal).append("</b></td>")
+                    .append("</tr>");
+                conteo[maxIdx] = -1;
+            }
+
+            visor.setText(
+                "<html><body style='font-family:Arial;padding:10px'>" +
+                "<h2>Top 5 Libros Más Prestados</h2>" +
+                "<p>Generado: " + LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + "</p>" +
+                "<table border='1' cellpadding='5' cellspacing='0' width='100%'>" +
+                "<thead style='background:#2980b9;color:white'>" +
+                "<tr><th>Puesto</th><th>Título</th><th>Autor</th><th>Veces Prestado</th></tr>" +
+                "</thead><tbody>" + rows + "</tbody></table>" +
+                "</body></html>"
+            );
+        });
+
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        top.add(btnGenerar);
+        card.add(top, BorderLayout.NORTH);
+        card.add(new JScrollPane(visor), BorderLayout.CENTER);
+    }
+    
+    private void rptEstudiantes(JPanel card, repoPrestamos repositorioP) {
+        card.setBorder(BorderFactory.createTitledBorder("Estudiantes con Préstamos Activos"));
+        JEditorPane visor = new JEditorPane("text/html", "<html><body><p>Presione 'Generar' para ver el reporte.</p></body></html>");
+        visor.setEditable(false);
+        JButton btnGenerar = new JButton("Generar Reporte");
+
+        btnGenerar.addActionListener(e -> {
+            String[][] prestamos = repositorioP.loadAllPrestamos();
+            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+            LocalDate hoy = LocalDate.now();
+            StringBuilder rows = new StringBuilder();
+            int total = 0;
+
+            for (String[] row : prestamos) {
+                if (row[0].equals("*") || !row[5].equals("1")) continue;
+                total++;
+                String estadoColor = "green";
+                String estadoTexto = "Al día";
+                try {
+                    if (LocalDate.parse(row[4], fmt).isBefore(hoy)) {
+                        estadoColor = "red";
+                        estadoTexto = "Vencido";
+                    }
+                } catch (Exception ex) { /* skip */ }
+
+                rows.append("<tr>")
+                    .append("<td>").append(row[1]).append("</td>")
+                    .append("<td>").append(row[2]).append("</td>")
+                    .append("<td>").append(row[3]).append("</td>")
+                    .append("<td>").append(row[4]).append("</td>")
+                    .append("<td style='color:").append(estadoColor).append(";font-weight:bold'>").append(estadoTexto).append("</td>")
+                    .append("</tr>");
+            }
+
+            visor.setText(
+                "<html><body style='font-family:Arial;padding:10px'>" +
+                "<h2>Estudiantes con Préstamos Activos</h2>" +
+                "<p>Generado: " + hoy.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + "</p>" +
+                "<table border='1' cellpadding='5' cellspacing='0' width='100%'>" +
+                "<thead style='background:#8e44ad;color:white'>" +
+                "<tr><th>Carnet</th><th>Código Libro</th><th>Fecha Préstamo</th><th>Fecha Devolución</th><th>Estado</th></tr>" +
+                "</thead><tbody>" + rows + "</tbody></table>" +
+                "<br><b>Total préstamos activos: " + total + "</b>" +
+                "</body></html>"
+            );
+        });
+
+    JPanel top = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    top.add(btnGenerar);
+    card.add(top, BorderLayout.NORTH);
+    card.add(new JScrollPane(visor), BorderLayout.CENTER);
+}
+    
+    private void exportarReporteHTML(String nombreBase, String contenidoHTML) {
+        String fecha = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        String nombreArchivo = nombreBase + "_" + fecha + ".html";
+
+        try (PrintWriter writer = new PrintWriter(new FileWriter(nombreArchivo))) {
+            writer.println(contenidoHTML);
+            JOptionPane.showMessageDialog(null, 
+                "Reporte exportado: " + nombreArchivo, 
+                "Exportación exitosa", 
+                JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(null, 
+                "Error al exportar: " + e.getMessage(), 
+                "Error", 
+                JOptionPane.ERROR_MESSAGE);
+    }
+}
+    
 }
